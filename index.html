@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HIIT Refrain-Timer · Spotify</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2f3f5,#101215);--card:light-dark(#fff,#1a1d21);--ink:light-dark(#111418,#eef0f2);--mut:light-dark(#5b6168,#9aa1a9);--line:light-dark(#dde0e4,#2c3137);--work:#ff3b2f;--pil:#d6336c;--rest:#0090ad;--brk:#2347ff;--prep:#f0a500;--idle:#16191c;--sp:#1db954}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h2{font:700 30px/1.05 "Barlow Condensed",sans-serif;margin:0 0 6px}
+h3{font:700 24px/1.1 "Barlow Condensed",sans-serif;margin:0}
+button,select{font:600 15px Inter,system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--brk);outline-offset:2px}
+button[disabled]{opacity:.5}
+input,textarea{font:16px Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:44px;width:100%}
+select{width:100%;font-size:16px;font-weight:500}
+.wrap{max-width:900px;margin:0 auto;padding:0 16px}
+.sec{padding:26px 0}
+.note{font-size:13px;color:var(--mut)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.row>*{flex:1 1 auto}
+.acc{background:var(--work);color:#fff;border-color:var(--work)}
+.spb{background:var(--sp);color:#000;border-color:var(--sp)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#timer{--pc:var(--idle);background:var(--pc);color:#fff;transition:background .3s;padding:18px 0 22px}
+#timer[data-p=work]{--pc:var(--work)}#timer[data-p=workP]{--pc:var(--pil)}#timer[data-p=rest]{--pc:var(--rest)}#timer[data-p=brk]{--pc:var(--brk)}#timer[data-p=prep]{--pc:var(--prep);color:#111}
+#timer .top{display:flex;justify-content:space-between;gap:12px;font-size:14px;opacity:.85}
+#ph{font:700 clamp(34px,8vw,52px)/1.05 "Barlow Condensed",sans-serif;margin-top:18px}
+#big{font:700 clamp(110px,34vw,230px)/.9 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+#sub{font-size:17px;font-weight:500}
+#np{font-weight:600;margin-top:10px;min-height:1.55em;overflow-wrap:anywhere}
+#nx{font-size:14px;opacity:.85;min-height:1.55em;overflow-wrap:anywhere}
+.bar{height:8px;border-radius:4px;background:rgba(255,255,255,.25);margin:16px 0;overflow:hidden}
+#bar{height:100%;width:0;background:currentColor}
+.ctl{display:flex;gap:10px;flex-wrap:wrap}.ctl button{border:0;font-size:17px;min-height:52px;padding:0 22px}
+#go{background:#fff;color:#111;flex:1 1 160px}#skip,#stop{background:rgba(255,255,255,.18);color:inherit}
+#timer[data-p=prep] #skip,#timer[data-p=prep] #stop{background:rgba(0,0,0,.12)}
+#tl{display:flex;height:14px;gap:1px;margin-top:18px}#tl span{border-radius:2px;opacity:.55}#tl span.on{opacity:1;outline:2px solid #fff;outline-offset:1px}
+#tl .work{background:var(--work)}#tl .workP{background:#ff8fb3}#tl .rest{background:#5fd3ea}#tl .brk{background:#8fa2ff}#tl .prep{background:var(--prep)}
+#toast{position:fixed;left:12px;right:12px;bottom:12px;max-width:640px;margin:0 auto;background:#111;color:#fff;padding:12px 16px;border-radius:12px;font-size:15px;display:none;z-index:9}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.steps{margin:8px 0;padding-left:20px}.steps li{margin:4px 0}
+code{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:2px 6px;overflow-wrap:anywhere;font-size:14px}
+.list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
+.list li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px}
+.list li.empty{color:var(--mut)}
+.sn{display:flex;gap:10px;align-items:baseline;font-weight:600;overflow-wrap:anywhere}.sn b{font:700 22px "Barlow Condensed",sans-serif;color:var(--work)}.sn small{font-weight:400;color:var(--mut)}
+.sb{display:flex;gap:8px;flex-wrap:wrap}.sb button{flex:1 1 auto}
+.cat{margin-top:22px}.cat h3{color:var(--work)}.cat.P h3,.cat.P .sn b{color:var(--pil)}
+.imp summary{font-weight:600;cursor:pointer;min-height:32px}
+#impres{white-space:pre-line}
+fieldset{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+fieldset label{font-size:13px;color:var(--mut);display:grid;gap:4px}fieldset .wide{grid-column:1/-1}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--work)}
+input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--work)}
+.chk{display:flex!important;align-items:center;gap:10px;font-size:15px!important;color:var(--ink)!important}
+#pat{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin:8px 0 18px}
+#pat button{border:0;color:#fff;background:var(--work);display:grid;place-items:center;min-height:64px;padding:6px;font-size:13px;line-height:1.2}
+#pat button.P{background:var(--pil)}#pat b{font:700 26px/1 "Barlow Condensed",sans-serif}
+#sum{font-weight:600;margin:12px 0 0}
+</style>
+</head>
+<body>
+
+<section id="timer" data-p="idle">
+  <div class="wrap">
+    <div class="top"><span>HIIT Refrain-Timer · Spotify</span><span id="tot"></span></div>
+    <div id="ph">Bereit</div>
+    <div id="big">30:00</div>
+    <div id="sub"></div>
+    <div id="np"></div>
+    <div id="nx"></div>
+    <div class="bar"><div id="bar"></div></div>
+    <div class="ctl"><button id="go">Start</button><button id="skip">Überspringen</button><button id="stop">Stopp</button></div>
+    <div id="tl" aria-hidden="true"></div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="wrap">
+    <h2>Spotify</h2>
+    <div id="setup" class="card">
+      <p style="margin-top:0"><b>Einmalige Einrichtung</b></p>
+      <ol class="steps">
+        <li>Auf <a href="https://developer.spotify.com/dashboard">developer.spotify.com/dashboard</a> eine App anlegen.</li>
+        <li>Als Redirect URI genau diese Adresse eintragen: <code id="redir"></code> <button id="cpred" style="min-height:32px;padding:0 10px;font-size:13px">Kopieren</button></li>
+        <li>„Web API“ anhaken, speichern und die Client ID hier einfügen.</li>
+      </ol>
+      <div class="row"><label style="flex:3 1 220px;font-size:13px;color:var(--mut)">Client ID<input id="cid" autocomplete="off" spellcheck="false"></label><button id="login" class="spb">Mit Spotify verbinden</button></div>
+    </div>
+    <div id="conn" class="card" hidden>
+      <div class="row">
+        <label style="flex:3 1 220px;font-size:13px;color:var(--mut)">Abspielgerät<select id="dev"></select></label>
+        <button id="devr">Geräte neu laden</button>
+      </div>
+      <p class="note" id="devnote">Öffne die Spotify-App am iPhone. Erscheint sie hier nicht, spiel dort kurz einen Song an und lade die Geräte neu.</p>
+      <div class="row">
+        <label style="font-size:13px;color:var(--mut)">Cardio-Playlist<select id="plC"></select></label>
+        <label style="font-size:13px;color:var(--mut)">Pilates-Playlist<select id="plP"></select></label>
+      </div>
+      <p class="note"><button id="logout" style="min-height:32px;font-size:13px">Abmelden</button></p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" style="padding-top:0">
+  <div class="wrap" id="lists">
+    <h2>Songs & Refrains</h2>
+    <p class="note" id="need"></p>
+    <details class="imp card">
+      <summary>Refrain-Liste importieren</summary>
+      <p class="note">Eine Zeile pro Song: <b>Songname; Refrain-Zeit</b>, z. B. <code>Toxic; 1:05</code>. Ein Teil des Titels reicht. Die Liste gilt auch für Songs, die du später zur Playlist hinzufügst.</p>
+      <textarea id="imptxt" rows="6" placeholder="Toxic; 1:05&#10;Salt; 0:48&#10;WTF; 1:02"></textarea>
+      <div class="sb" style="margin-top:10px"><button id="impgo" class="acc">Übernehmen</button><button id="impcopy">Aktuelle Liste kopieren</button></div>
+      <p id="impres" class="note" role="status"></p>
+    </details>
+    <p class="note">„Ab Refrain“ spielt den Song in Spotify ab der eingestellten Stelle. Zum Festlegen: „Von vorne“ drücken und beim Refrain „Refrain = jetzt“ tippen.</p>
+    <div class="cat C"><h3>Cardio</h3><ol id="listC" class="list"></ol></div>
+    <div class="cat P"><h3>Pilates</h3><ol id="listP" class="list"></ol></div>
+  </div>
+</section>
+
+<section class="sec" style="padding-top:0">
+  <div class="wrap">
+    <h2>Ablauf</h2>
+    <p class="note" style="margin:0">Reihenfolge der Übungen pro Runde. Antippen wechselt zwischen Cardio und Pilates.</p>
+    <div id="pat"></div>
+    <fieldset id="fs">
+      <label>Runden<input id="rounds" type="number" min="1" inputmode="numeric"></label>
+      <label>Übungen pro Runde<input id="ex" type="number" min="1" inputmode="numeric"></label>
+      <label>Belastung (Sek.)<input id="work" type="number" min="1" inputmode="numeric"></label>
+      <label>Pause (Sek.)<input id="rest" type="number" min="0" inputmode="numeric"></label>
+      <label>Rundenpause (Sek.)<input id="brk" type="number" min="0" inputmode="numeric"></label>
+      <label>Vorbereitung (Sek.)<input id="prep" type="number" min="0" inputmode="numeric"></label>
+      <label>Musik in Pausen<select id="rmode"><option value="leiser">leiser</option><option value="pause">pausieren</option><option value="weiter">normal weiter</option></select></label>
+      <label>Spotify-Vorlauf (Sek.)<input id="lead" type="number" min="0" max="3" step="0.1" inputmode="decimal"></label>
+      <label class="wide">Lautstärke in den Pausen: <output id="rvl"></output><input id="rvol" type="range" min="0" max="100" step="5"></label>
+      <label class="wide chk"><input id="beep" type="checkbox"> Pieptöne vom Handy (3-2-1 und Start)</label>
+    </fieldset>
+    <p id="sum"></p>
+    <p class="note">Der Vorlauf schickt den Startbefehl etwas früher an Spotify, damit der Refrain trotz Verzögerung genau zum Übungsstart kommt. Ist er zu früh oder zu spät, hier anpassen.</p>
+  </div>
+</section>
+
+<div id="toast" role="status"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=s=>{s=Math.max(0,Math.ceil(s-1e-6));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const fmtc=c=>Math.floor(c/60)+':'+(c%60).toFixed(1).padStart(4,'0');
+const parse=t=>{t=String(t).trim().replace(',','.');if(t.includes(':')){const[m,s]=t.split(':');return Math.max(0,(+m||0)*60+(+s||0))}return Math.max(0,+t||0)};
+const norm=t=>String(t).toLowerCase().replace(/[^a-z0-9äöüß]+/g,'');
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',7000)}
+
+/* ---------- Einstellungen ---------- */
+const F=['rounds','ex','work','rest','brk','prep','rvol','lead'];
+const DEF={rounds:4,ex:7,work:45,rest:15,brk:60,prep:10,rvol:25,lead:0.6,rmode:'leiser',beep:true,pat:'CPCPCPC',plC:'',plP:'',dev:''};
+let S={...DEF,...LS.get('sp-set',{})};
+const saveS=()=>LS.set('sp-set',S);
+F.forEach(k=>$(k).value=S[k]);$('rmode').value=S.rmode;$('beep').checked=S.beep;
+function readS(){F.forEach(k=>{const min=['rounds','ex','work'].includes(k)?1:0;S[k]=Math.max(min,k==='lead'?Math.min(3,+$(k).value||0):Math.round(+$(k).value||0))});
+  S.rmode=$('rmode').value;S.beep=$('beep').checked;saveS();$('rvl').textContent=S.rvol+' %';if(!run)idle()}
+$('fs').addEventListener('input',readS);$('fs').addEventListener('change',readS);
+const pat=e=>(S.pat||'')[e-1]==='P'?'P':'C';
+const KN={C:'Cardio',P:'Pilates'};
+
+function plan(){const p=[];if(S.prep)p.push({t:'prep',d:S.prep});let n=0;
+  for(let r=1;r<=S.rounds;r++)for(let e=1;e<=S.ex;e++){p.push({t:'work',d:S.work,r,e,n:n++,k:pat(e)});
+    if(e<S.ex){if(S.rest)p.push({t:'rest',d:S.rest,r,e})}else if(r<S.rounds&&S.brk)p.push({t:'brk',d:S.brk,r,e})}
+  p.push({t:'done',d:0});let c=0;p.forEach(x=>{x.c=c;c+=x.d});return p}
+const total=p=>p.reduce((a,x)=>a+x.d,0);
+
+/* ---------- Spotify-Anmeldung (PKCE, ohne Server) ---------- */
+const API='https://api.spotify.com/v1',RED=location.origin+location.pathname;
+let cid=LS.get('sp-cid',''),tok=LS.get('sp-tok',null);
+$('cid').value=cid;$('redir').textContent=RED;
+$('cpred').onclick=async()=>{try{await navigator.clipboard.writeText(RED);toast('Adresse kopiert.')}catch(e){toast('Bitte die Adresse von Hand kopieren.')}};
+const rnd=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return Array.from(a,b=>b.toString(16).padStart(2,'0')).join('')};
+const b64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+$('login').onclick=async()=>{cid=$('cid').value.trim();if(!cid)return toast('Bitte zuerst die Client ID einfügen.');LS.set('sp-cid',cid);
+  const v=rnd(48);LS.set('sp-ver',v);const ch=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
+  location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:cid,response_type:'code',redirect_uri:RED,code_challenge_method:'S256',code_challenge:ch,
+    scope:'user-read-playback-state user-modify-playback-state playlist-read-private playlist-read-collaborative'})};
+$('logout').onclick=()=>{tok=null;LS.set('sp-tok',null);showConn()};
+async function tokenReq(p){const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(p)});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error_description||j.error||'Anmeldung fehlgeschlagen');
+  tok={a:j.access_token,r:j.refresh_token||(tok&&tok.r),e:Date.now()+((j.expires_in||3600)-60)*1000};LS.set('sp-tok',tok)}
+async function access(){if(!tok)throw new Error('Nicht mit Spotify verbunden.');if(Date.now()>tok.e)await tokenReq({grant_type:'refresh_token',refresh_token:tok.r,client_id:cid});return tok.a}
+async function api(path,opt={},retry=true){
+  const r=await fetch(path.startsWith('http')?path:API+path,{...opt,headers:{Authorization:'Bearer '+await access(),...(opt.body?{'Content-Type':'application/json'}:{})}});
+  if(r.status===401&&retry){tok.e=0;return api(path,opt,false)}
+  if(r.status===204||r.status===202)return null;
+  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}
+  if(!r.ok){const e=new Error((j&&j.error&&j.error.message)||('Fehler '+r.status));e.status=r.status;e.reason=j&&j.error&&j.error.reason;throw e}return j}
+function spErr(e){if(e.reason==='NO_ACTIVE_DEVICE'||e.status===404)toast('Kein Spotify-Gerät aktiv. Öffne Spotify am iPhone, spiel kurz etwas an und lade die Geräte neu.');
+  else if(e.status===403)toast('Spotify hat abgelehnt. Prüfe, ob dein Konto Premium hat und in der Spotify-App unter „User Management“ eingetragen ist. ('+e.message+')');
+  else if(e.status===429)toast('Zu viele Anfragen an Spotify, kurz warten.');else toast('Spotify: '+e.message)}
+
+/* ---------- Geräte & Playlists ---------- */
+let devs=[],tracks={C:[],P:[]};
+const dev=()=>S.dev&&devs.some(d=>d.id===S.dev)?S.dev:((devs.find(d=>d.is_active)||devs[0]||{}).id||'');
+const dq=()=>dev()?'device_id='+encodeURIComponent(dev()):'';
+async function loadDevices(){try{const j=await api('/me/player/devices');devs=j.devices||[]}catch(e){devs=[];spErr(e)}
+  $('dev').innerHTML=devs.length?devs.map(d=>`<option value="${esc(d.id)}">${esc(d.name)} (${esc(d.type)})${d.is_active?' · aktiv':''}</option>`).join(''):'<option value="">Kein Gerät gefunden</option>';
+  $('dev').value=dev();$('devnote').hidden=!!devs.length}
+$('dev').onchange=()=>{S.dev=$('dev').value;saveS()};$('devr').onclick=loadDevices;
+async function loadPlaylists(){const pls=[];let u='/me/playlists?limit=50';try{while(u){const j=await api(u);pls.push(...(j.items||[]).filter(Boolean));u=j.next}}catch(e){spErr(e)}
+  for(const k of['C','P']){const s=$('pl'+k);s.innerHTML='<option value="">Playlist wählen</option>'+pls.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');s.value=S['pl'+k]||''}}
+async function loadTracks(k){const id=S['pl'+k];tracks[k]=[];if(!id){render();return}
+  const out=[];let u=`/playlists/${encodeURIComponent(id)}/items?limit=50`,old=false;
+  try{while(u){let j;try{j=await api(u)}catch(e){if(!old&&e.status===404){old=true;u=`/playlists/${encodeURIComponent(id)}/tracks?limit=50`;continue}throw e}
+    for(const it of j.items||[]){const t=it.item||it.track;if(t&&t.uri&&t.type!=='episode'&&!t.is_local)out.push({id:t.id||t.uri,uri:t.uri,name:t.name,artist:(t.artists||[]).map(a=>a.name).join(', '),cat:k})}u=j.next}}
+  catch(e){spErr(e)}tracks[k]=out;render()}
+for(const k of['C','P'])$('pl'+k).onchange=()=>{S['pl'+k]=$('pl'+k).value;saveS();loadTracks(k)};
+
+/* ---------- Refrain-Zeiten ---------- */
+let CT=LS.get('sp-cues',{}),NAMES=LS.get('sp-names',{});
+function named(s){const a=norm(s.name),b=norm(s.artist+' '+s.name),c=norm(s.name+' '+s.artist);let best=null;
+  for(const k in NAMES)if((a.includes(k)||b.includes(k)||c.includes(k))&&(!best||k.length>best.length))best=k;return best?NAMES[best]:null}
+const cue=s=>s.id in CT?CT[s.id]:(named(s)??0);
+const setCue=(s,v)=>{CT[s.id]=Math.max(0,Math.round(v*10)/10);LS.set('sp-cues',CT)};
+$('impgo').onclick=()=>{let n=0;const rows=[];for(let l of $('imptxt').value.split(/\r?\n/)){l=l.trim();if(!l)continue;const sep=l.includes(';')?';':l.includes('\t')?'\t':',';
+    const c=l.split(sep).map(x=>x.trim().replace(/^"|"$/g,''));if(c.length<2||!/^\d+([:.,]\d+)*$/.test(c[1]))continue;const k=norm(c[0]);if(!k)continue;
+    NAMES[k]=parse(c[1].replace(/^(\d+)[.,](\d\d)$/,'$1:$2'));rows.push(k)}
+  if(!rows.length){$('impres').textContent='Keine gültigen Zeilen gefunden. Format: Songname; 1:05';return}
+  LS.set('sp-names',NAMES);const all=[...tracks.C,...tracks.P];all.forEach(s=>{if(named(s)!=null){delete CT[s.id];n++}});LS.set('sp-cues',CT);
+  $('impres').textContent=`${rows.length} Zeilen gelesen, ${n} Songs aus deinen Playlists zugeordnet.`;render()};
+$('impcopy').onclick=async()=>{const t=[...tracks.C,...tracks.P].map(s=>`${s.name}; ${fmtc(cue(s)).replace(/\.0$/,'')}`).join('\n');$('imptxt').value=t;
+  try{await navigator.clipboard.writeText(t);$('impres').textContent='Liste kopiert und oben eingefügt.'}catch(e){$('impres').textContent='Liste steht oben im Feld.'}};
+
+/* ---------- Songliste ---------- */
+const row=(s,i)=>`<li>
+  <div class="sn"><b>${i+1}</b><span>${esc(s.name)} <small>${esc(s.artist)}</small></span></div>
+  <div class="row"><label style="flex:1 1 140px;font-size:13px;color:var(--mut)">Refrain ab (Min:Sek)<input class="cue" data-k="${s.cat}" data-i="${i}" value="${fmtc(cue(s))}" inputmode="decimal"></label>
+    <button data-a="m" data-k="${s.cat}" data-i="${i}">−1 s</button><button data-a="p" data-k="${s.cat}" data-i="${i}">+1 s</button></div>
+  <div class="sb"><button data-a="start" data-k="${s.cat}" data-i="${i}">Von vorne</button><button data-a="cue" data-k="${s.cat}" data-i="${i}">Ab Refrain</button><button class="acc" data-a="mark" data-k="${s.cat}" data-i="${i}">Refrain = jetzt</button></div></li>`;
+function render(){for(const k of['C','P'])$('list'+k).innerHTML=tracks[k].map(row).join('')||`<li class="empty">${S['pl'+k]?'Playlist ist leer.':'Oben eine '+KN[k]+'-Playlist wählen.'}</li>`;if(!run)idle()}
+const play=(s,pos)=>api('/me/player/play?'+dq(),{method:'PUT',body:JSON.stringify({uris:[s.uri],position_ms:Math.round(pos*1000)})});
+$('lists').addEventListener('click',async e=>{const b=e.target.closest('button[data-a]');if(!b||run)return;const s=tracks[b.dataset.k][+b.dataset.i],a=b.dataset.a;
+  try{if(a==='start')await play(s,0);else if(a==='cue')await play(s,cue(s));
+    else if(a==='m'||a==='p'){setCue(s,cue(s)+(a==='p'?1:-1));render()}
+    else if(a==='mark'){const j=await api('/me/player');if(!j||!j.item||j.item.uri!==s.uri)return toast('Dieser Song läuft gerade nicht in Spotify. Erst „Von vorne“ drücken.');
+      setCue(s,j.progress_ms/1000-.3);render();toast('Refrain gesetzt: '+fmtc(cue(s)))}}catch(err){spErr(err)}});
+$('lists').addEventListener('change',e=>{if(!e.target.classList.contains('cue'))return;const s=tracks[e.target.dataset.k][+e.target.dataset.i];setCue(s,parse(e.target.value));render()});
+
+/* ---------- Zuordnung Übung → Song ---------- */
+let assign=[];
+function buildAssign(){assign=[];const cnt={C:0,P:0},N=S.rounds*S.ex,all=[...tracks.C,...tracks.P];
+  for(let i=0;i<N;i++){const k=pat(i%S.ex+1);let l=tracks[k].length?tracks[k]:all;assign.push(l.length?l[cnt[k]++%l.length]:null)}}
+const song=n=>assign[n]||null;
+
+/* ---------- Pieptöne ---------- */
+let ctx;
+function audio(){if(ctx)return;try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}ctx=new(window.AudioContext||window.webkitAudioContext)()}
+function beep(f,d){if(!ctx||!S.beep)return;const o=ctx.createOscillator(),g=ctx.createGain(),n=ctx.currentTime;o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.0001,n);g.gain.exponentialRampToValueAtTime(.3,n+.01);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g);g.connect(ctx.destination);o.start(n);o.stop(n+d+.03)}
+
+/* ---------- Ablauf ---------- */
+let P=plan(),idx=-1,t0=0,run=false,pausedAt=0,tm=null,lastB=-1,wl=null,pre=-1,nowName='',fullVol=null,volOK=false,lowered=false;
+async function wake(on){try{if(on&&navigator.wakeLock)wl=await navigator.wakeLock.request('screen');else if(!on&&wl){wl.release();wl=null}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(run&&document.visibilityState==='visible')wake(true)});
+const vol=p=>api(`/me/player/volume?volume_percent=${Math.round(p)}&${dq()}`,{method:'PUT'});
+const spPause=()=>api('/me/player/pause?'+dq(),{method:'PUT'}).catch(()=>{});
+
+async function startWork(s){const sg=song(s.n);if(!sg||!tok)return;nowName=sg.name+' · '+sg.artist;draw();
+  try{if(lowered&&volOK){await vol(fullVol);lowered=false}await play(sg,cue(sg))}catch(e){spErr(e)}}
+async function restMusic(){if(!tok||!assign.some(Boolean))return;
+  if(S.rmode==='leiser'&&volOK){try{await vol(fullVol*S.rvol/100);lowered=true}catch(e){volOK=false;spPause()}}
+  else if(S.rmode==='pause'||S.rmode==='leiser')spPause()}
+
+async function start(){
+  if(run)return togglePause();
+  readS();audio();ctx.resume();P=plan();buildAssign();buildTL();
+  if(tok){await loadDevices();const d=devs.find(x=>x.id===dev());fullVol=d&&d.volume_percent!=null?d.volume_percent:null;volOK=!!d&&d.supports_volume!==false&&fullVol!=null&&fullVol>0;
+    if(S.rmode==='leiser'&&!volOK&&assign.some(Boolean))toast('Dieses Gerät erlaubt keine Lautstärke-Steuerung. Die Musik pausiert in den Pausen stattdessen.')}
+  nowName='';lowered=false;run=true;pausedAt=0;pre=-1;t0=performance.now();enter(0);
+  clearInterval(tm);tm=setInterval(tick,100);$('go').textContent='Pause';wake(true)}
+
+function enter(i){idx=i;lastB=-1;const s=P[i];
+  if(s.t==='work'){if(pre!==i)startWork(s);beep(1320,.4)}
+  else if(s.t==='rest'||s.t==='brk'){restMusic();beep(660,.35)}
+  else if(s.t==='done'){beep(1320,.7);finish()}
+  draw()}
+
+function tick(){if(!run||pausedAt)return;const s=P[idx];const el=(performance.now()-t0)/1000,rem=s.d-el;
+  if(rem<=0){t0+=s.d*1000;enter(idx+1);return tick()}
+  const n=P[idx+1];if(n&&n.t==='work'&&pre!==idx+1&&rem<=S.lead){pre=idx+1;startWork(n)}
+  const sec=Math.ceil(rem);if(sec<=3&&sec!==lastB){lastB=sec;beep(880,.12)}
+  $('big').textContent=fmt(rem);$('bar').style.width=((s.c+el)/total(P)*100).toFixed(2)+'%'}
+
+function togglePause(){const now=performance.now(),s=P[idx];
+  if(pausedAt){t0+=now-pausedAt;pausedAt=0;if(tok&&nowName&&(s.t==='work'||S.rmode!=='pause'))api('/me/player/play?'+dq(),{method:'PUT'}).catch(spErr);$('go').textContent='Pause'}
+  else{pausedAt=now;if(tok&&nowName)spPause();$('go').textContent='Weiter'}}
+async function endMusic(){if(!tok||!nowName)return;await spPause();if(lowered&&volOK){vol(fullVol).catch(()=>{});lowered=false}}
+function finish(){run=false;clearInterval(tm);$('go').textContent='Nochmal';$('big').textContent=fmt(total(P));$('bar').style.width='100%';wake(false);setTimeout(endMusic,1500)}
+function stop(){const was=run;run=false;pausedAt=0;clearInterval(tm);wake(false);$('go').textContent='Start';if(was)endMusic();nowName='';idle()}
+$('go').onclick=start;$('stop').onclick=stop;
+$('skip').onclick=()=>{if(!run||pausedAt)return;t0=performance.now();enter(idx+1)};
+
+const LBL={prep:'Gleich geht’s los',rest:'Pause',brk:'Rundenpause',done:'Geschafft!'};
+const desc=s=>s.t==='work'?`Übung ${s.e} (${KN[s.k]})`:s.t==='rest'?'Pause':s.t==='brk'?'Rundenpause':'Vorbereitung';
+const pk=s=>s.t==='work'&&s.k==='P'?'workP':s.t;
+function draw(){const s=P[idx];if(!s)return;$('timer').dataset.p=pk(s);
+  $('ph').textContent=s.t==='work'?`Übung ${s.e} · ${KN[s.k]}`:LBL[s.t];
+  $('sub').textContent=s.r?(s.t==='brk'?`Runde ${s.r} von ${S.rounds} geschafft`:`Runde ${s.r} von ${S.rounds} · Übung ${s.e} von ${S.ex}`):`${S.rounds} Runden × ${S.ex} Übungen`;
+  const n=P[idx+1],ns=n&&n.t==='work'?song(n.n):null;
+  $('nx').textContent=n&&n.t!=='done'?'Danach: '+desc(n)+(ns?' · '+ns.name:''):'';
+  $('np').textContent=nowName&&s.t!=='done'?'♪ '+nowName:'';
+  [...$('tl').children].forEach((c,i)=>c.classList.toggle('on',i===idx))}
+function buildTL(){const T=total(P)||1;$('tl').innerHTML=P.filter(x=>x.d).map(x=>`<span class="${pk(x)}" style="width:${(x.d/T*100).toFixed(3)}%"></span>`).join('')}
+function drawPat(){$('pat').innerHTML=Array.from({length:S.ex},(_,i)=>{const k=pat(i+1);return `<button data-e="${i}" class="${k}" aria-label="Übung ${i+1}: ${KN[k]}, antippen zum Wechseln"><b>${i+1}</b>${KN[k]}</button>`}).join('')}
+$('pat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||run)return;const i=+b.dataset.e;const a=(S.pat||'').padEnd(Math.max(S.ex,i+1),'C').split('');a[i]=a[i]==='P'?'C':'P';S.pat=a.join('');saveS();idle()});
+function idle(){P=plan();buildAssign();buildTL();drawPat();const T=total(P)-(S.prep||0);$('timer').dataset.p='idle';$('ph').textContent='Bereit';$('big').textContent=fmt(T);
+  $('sub').textContent=`${S.rounds} Runden × ${S.ex} Übungen`;$('np').textContent='';$('bar').style.width='0';
+  $('nx').textContent=!tok?'Verbinde unten zuerst Spotify.':song(0)?'Erster Song: '+song(0).name:'Wähle unten deine Cardio- und Pilates-Playlist.';
+  $('tot').textContent='Gesamt '+fmt(T)+' min';
+  $('sum').textContent=`${S.rounds} Runden × ${S.ex} Übungen · ${S.work} s Belastung / ${S.rest} s Pause · ${S.brk} s Rundenpause · insgesamt ${fmt(T)} min`;
+  const nP=[...Array(S.ex)].filter((_,i)=>pat(i+1)==='P').length*S.rounds,nC=S.rounds*S.ex-nP;
+  $('need').textContent=`Pro Training: ${nC} Cardio- und ${nP} Pilates-Übungen. In deinen Playlists: ${tracks.C.length} Cardio- und ${tracks.P.length} Pilates-Songs. Sind es weniger, werden sie wiederholt.`}
+
+function showConn(){$('setup').hidden=!!tok;$('conn').hidden=!tok;render()}
+(async()=>{readS();
+  const q=new URLSearchParams(location.search);
+  if(q.get('error')){toast('Spotify-Anmeldung abgebrochen.');history.replaceState(null,'',RED)}
+  else if(q.get('code')){const code=q.get('code');history.replaceState(null,'',RED);
+    try{await tokenReq({grant_type:'authorization_code',code,redirect_uri:RED,client_id:cid,code_verifier:LS.get('sp-ver','')});toast('Mit Spotify verbunden.')}catch(e){toast('Anmeldung fehlgeschlagen: '+e.message)}}
+  showConn();
+  if(tok){await Promise.all([loadDevices(),loadPlaylists()]);await Promise.all([loadTracks('C'),loadTracks('P')])}})();
+}
+</script>
+</body>
+</html>
